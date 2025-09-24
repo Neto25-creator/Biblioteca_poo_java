@@ -1,4 +1,7 @@
-public class Livro {   //!abstract nao permite instanciar objetos diretamente
+import java.util.Calendar;
+import java.util.Objects;
+
+public abstract class Livro {
     private String titulo;
     private String autor;
     private int anoPublicacao;
@@ -14,6 +17,29 @@ public class Livro {   //!abstract nao permite instanciar objetos diretamente
         this.anoPublicacao = anoPublicacao;
         this.numeroPaginas = numeroPaginas;
     }
+
+    public abstract String obterTipo();
+
+    public final int calcularIdadePublicacao(){
+        int anoAtual = Calendar.getInstance().get(Calendar.YEAR);
+        return anoAtual - this.anoPublicacao;
+    }
+
+    @Override
+    public boolean equals(Object o){
+        if(this == o) return true;
+        if (o == null || getClass() != o.getClass()) return false;
+        Livro livro = (Livro) o;
+        return anoPublicacao == livro.anoPublicacao &&
+            Objects.equals(titulo, livro.titulo) &&
+            Objects.equals(autor, livro.autor);
+    }
+
+    @Override
+    public int hashCode(){
+        return Objects.hash(titulo, autor, anoPublicacao);
+    }
+
     public String getTitulo() {
         return titulo;
     }
@@ -39,16 +65,11 @@ public class Livro {   //!abstract nao permite instanciar objetos diretamente
         this.numeroPaginas = numeroPaginas;
     }
 
-    
-
     @Override
     public String toString() {
-        return "Titulo=" + titulo 
-                + ", autor=" + autor 
-                + ", anoPublicacao=" + anoPublicacao 
+        return "Titulo=" + titulo
+                + ", autor=" + autor
+                + ", anoPublicacao=" + anoPublicacao
                 + ", numeroPaginas=" + numeroPaginas;
     }
-
-
-    
 }

@@ -2,140 +2,202 @@ import java.util.List;
 import java.util.Scanner;
 
 public class Main {
-    // Dependências
-    private static Biblioteca biblioteca = new Biblioteca();
-    private static Scanner scan = new Scanner(System.in);
+    private final static Biblioteca biblioteca = new Biblioteca();
+    private final static Scanner sc = new Scanner(System.in);
 
     public static void main(String[] args) {
-        String menu = """
-                === Sistema Biblioteca ===
-                Escolha uma das opções abaixo:
-                1 - Adicionar Livro
-                2 - Listar Acervo (+ total de livros)
-                3 - Pesquisar Livro
-                4 - Remover Livro
-                5 - Alterar Livro
+        String menu =
+                """
+                === Sistema de Gerenciamento de Acervo ===
+                Selecione uma opção:
+                1 - Listar Todo o Acervo
+                2 - Adicionar Novo Livro
+                3 - Consultar Livro
+                4 - Consultar Livros por Intervalo de Ano
+                5 - Modificar Livro Existente
+                6 - Excluir Livro
+                7 - Contar Total de Livros
+                8 - Listar por Ano (Crescente)
+                9 - Listar por Ano (Decrescente)
                 0 - Sair
                 """;
         int opcao;
         do {
             System.out.println(menu);
-            opcao = Input.scanInt("Digite sua escolha: ", scan);
+            opcao = Input.lerInteiro("Sua escolha: ", sc);
             switch (opcao) {
-                case 1:
-                    cadastrarLivro();
+                case 1 -> {
+                    exibirAcervoCompleto();
                     System.out.println("Pressione Enter para continuar");
-                    scan.nextLine();
-                    break;
-                case 2:
-                    listarAcervo();
+                    sc.nextLine();
+                }
+                case 2 -> {
+                    incluirLivro();
                     System.out.println("Pressione Enter para continuar");
-                    scan.nextLine();
-                    break;
-                case 3:
-                    pesquisarLivro();
+                    sc.nextLine();
+                }
+                case 3 -> {
+                    procurarLivro();
                     System.out.println("Pressione Enter para continuar");
-                    scan.nextLine();
-                    break;
-                case 4:
-                    removerLivro();
+                    sc.nextLine();
+                }
+                case 4 -> {
+                    procurarPorIntervalo();
                     System.out.println("Pressione Enter para continuar");
-                    scan.nextLine();
-                    break;
-                case 5:
-                    atualizarLivro();
+                    sc.nextLine();
+                }
+                case 5 -> {
+                    modificarLivro();
                     System.out.println("Pressione Enter para continuar");
-                    scan.nextLine();
-                    break;
-                case 0:
-                    System.out.println("Volte Sempre!!!");
-                    break;
-                default:
-                    System.out.println("Opção Inválida!");
-                    break;
+                    sc.nextLine();
+                }
+                case 6 -> {
+                    excluirLivro();
+                    System.out.println("Pressione Enter para continuar");
+                    sc.nextLine();
+                }
+                case 7 -> {
+                    contarLivrosTotal();
+                    System.out.println("Pressione Enter para continuar");
+                    sc.nextLine();
+                }
+
+                case 8 -> {
+                    listarLivrosMaisAntigos();
+                    System.out.println("Pressione Enter para continuar");
+                    sc.nextLine();
+                }
+
+                 case 9 -> {
+                    listarLivrosMaisNovos();
+                    System.out.println("Pressione Enter para continuar");
+                    sc.nextLine();
+                }
+
+                case 0 -> System.out.println("Encerrando o sistema.");
+                default -> System.out.println("Opção Inválida!");
             }
         } while (opcao != 0);
     }
 
-    private static void cadastrarLivro() {
-        String titulo = Input.scanString("Digite o Título: ", scan);
-        String autor = Input.scanString("Digite o Autor: ", scan);
-        int anoPublicacao = Input.scanInt("Digite o ano de publicação: ", scan);
-        int numeroPaginas = Input.scanInt("Digite o número de páginas: ", scan);
-        Livro novoLivro = new Livro(titulo, autor, anoPublicacao, numeroPaginas);
+    private static void incluirLivro() {
+        String titulo = Input.lerString("Título do livro: ", sc);
+        String nomeAutor = Input.lerString("Nome do autor: ", sc);
+
+        int anoPub = Input.lerInteiro("Ano de publicação: ", sc);
+        int numPaginas = Input.lerInteiro("Número de páginas: ", sc);
+
+        String tipoLivro = Input.lerString("Livro físico ou digital? (F/D): ", sc);
+        Livro novoItem;
+        if (tipoLivro.equalsIgnoreCase("F")){
+            String dimensoesLivro = Input.lerString("Dimensões: ", sc);
+            int exemplares = Input.lerInteiro("Número de exemplares: ", sc);
+            novoItem = new LivroFisico(titulo, nomeAutor, anoPub, numPaginas, exemplares, dimensoesLivro);
+        } else {
+            String tipoArquivo = Input.lerString("Formato do arquivo: ", sc);
+            double tamanho = Input.lerDouble("Tamanho do arquivo (MB): ", sc);
+            novoItem = new LivroDigital(titulo, nomeAutor, anoPub, numPaginas, tipoArquivo, tamanho);
+        }
+
         try {
-            biblioteca.adicionar(novoLivro);
+            biblioteca.adicionarLivro(novoItem);
             System.out.println("Livro adicionado com sucesso.");
         } catch (Exception e) {
             System.out.println("Erro: " + e.getMessage());
         }
     }
 
-    private static void listarAcervo() {
-        var acervo = biblioteca.pesquisar();
-        // List<Livro> acervo = biblioteca.pesquisar();
+    private static void exibirAcervoCompleto() {
+        var acervo = biblioteca.buscarTodos();
+
         imprimirLista(acervo);
-        System.out.println("Número total de livros: " + biblioteca.contarLivros());
     }
 
-    private static void pesquisarLivro() {
-        String opcao = Input.scanString("Você deseja pesquisar por Título ou Autor? (T/A): ", scan).toUpperCase();
-
-        if (opcao.equals("T")) {
-            String pesquisaTitulo = Input.scanString("Digite o título do livro que deseja pesquisar: ", scan);
-            List<Livro> acervo = biblioteca.pesquisarPorTitulo(pesquisaTitulo); // Método para pesquisar por título
-            imprimirLista(acervo);
-        } else if (opcao.equals("A")) {
-            String pesquisaAutor = Input.scanString("Digite o nome do autor que deseja pesquisar: ", scan);
-            List<Livro> acervo = biblioteca.pesquisarPorAutor(pesquisaAutor); // Método para pesquisar por autor
-            imprimirLista(acervo);
+    private static void procurarLivro() {
+        String termoPesquisa = Input.lerString("Digite o título para busca: ", sc);
+        String buscaPorAutor = Input.lerString("Deseja buscar também por autor? (S/N) ", sc);
+        List<Livro> livrosEncontrados;
+        if (buscaPorAutor.toLowerCase().charAt(0) == 's'){
+            String autor = Input.lerString("Nome do autor: ", sc);
+            livrosEncontrados = biblioteca.buscar(termoPesquisa, autor);
         } else {
-            System.out.println("Opção inválida! Tente novamente.");
+            livrosEncontrados = biblioteca.buscar(termoPesquisa);
         }
+        imprimirLista(livrosEncontrados);
     }
 
-    private static void imprimirLista(List<Livro> acervo) {
-        if (acervo == null || acervo.isEmpty())
-            System.out.println("Nenhum Livro Encontrado");
+    private static void imprimirLista(List<Livro> lista) {
+        if (lista == null || lista.isEmpty())
+            System.out.println("Nenhum livro encontrado.");
         else {
-            System.out.println("Livros Encrontrados");
-            for (int i = 0; i < acervo.size(); i++) {
-                System.out.println("Livro " + (i + 1) + ": " + acervo.get(i));
+            System.out.println("Livros Encontrados:");
+            for (int i = 0; i < lista.size(); i++) {
+                System.out.println("Livro " + (i + 1) + " (" + lista.get(i).obterTipo() + "): " + lista.get(i));
             }
         }
     }
 
-    private static void removerLivro(){
-        listarAcervo();
-        int númeroLivro = Input.scanInt("Digite o número do livro que deseja remover: ",scan);
-        int indice = númeroLivro - 1;
+    private static void excluirLivro() {
+        exibirAcervoCompleto();
+        int indiceExclusao = Input.lerInteiro("Índice do livro para excluir: ", sc);
+        int indice = indiceExclusao - 1;
         try {
             biblioteca.removerLivro(indice);
             System.out.println("Livro removido com sucesso!");
         } catch (Exception e) {
             System.out.println("Erro: " + e.getMessage());
         }
+    }
 
+    private static void modificarLivro(){
+        exibirAcervoCompleto();
+        int indiceModificacao = Input.lerInteiro("Índice do livro para atualizar: ", sc);
+        int indice = indiceModificacao - 1;
+        String tipoLivro = Input.lerString("Atualizar para livro Físico ou Digital? (F/D): ", sc);
+        Livro novoLivro;
+
+        String titulo = Input.lerString("Novo título: ", sc);
+        String autor = Input.lerString("Novo autor: ", sc);
+
+        int anoPub = Input.lerInteiro("Novo ano de publicação: ", sc);
+        int numPaginas = Input.lerInteiro("Novo número de páginas: ", sc);
+
+        if (tipoLivro.equalsIgnoreCase("F")){
+            String dimensoes = Input.lerString("Novas dimensões: ", sc);
+            int numeroExemplares = Input.lerInteiro("Novo número de exemplares: ", sc);
+            novoLivro = new LivroFisico(titulo, autor, anoPub, numPaginas, numeroExemplares, dimensoes);
+        } else {
+            String formatoArquivo = Input.lerString("Novo formato de arquivo: ", sc);
+            double tamanhoArquivo = Input.lerDouble("Novo tamanho de arquivo (MB): ", sc);
+            novoLivro = new LivroDigital(titulo, autor, anoPub, numPaginas, formatoArquivo, tamanhoArquivo);
         }
-
-    private static void atualizarLivro(){
-        listarAcervo();
-        int numeroLivro = Input.scanInt("Digite o número do livro que deseja atualizar: ",scan);
-        int indice = numeroLivro - 1;
-        String titulo = Input.scanString("Digite o Título: ", scan);
-        String autor = Input.scanString("Digite o Autor: ", scan);
-        int anoPublicacao = Input.scanInt("Digite o ano de publicação: ", scan);
-        int numeroPaginas = Input.scanInt("Digite o número de páginas: ", scan);
-        Livro novoLivro = new Livro(titulo, autor, anoPublicacao, numeroPaginas);
-        try{
-            biblioteca.atualizarLivro(indice, novoLivro);
-        } catch(Exception e) {
+        try {
+            biblioteca.atualizar(indice, novoLivro);
+            System.out.println("Livro atualizado com sucesso!");
+        } catch (Exception e) {
             System.out.println("Erro: " + e.getMessage());
         }
     }
-        public static void contarLivros() {
-            int totalLivros = biblioteca.contarLivros();
-            System.out.println("Total de livros cadastrados: " + totalLivros);
-        }
 
+    private static void contarLivrosTotal(){
+        int total = biblioteca.contarTotal();
+        System.out.println("Total de livros cadastrados: " + total);
+    }
+
+    private static void procurarPorIntervalo(){
+        int anoInicial = Input.lerInteiro("Ano inicial do período: ", sc);
+        int anoFinal = Input.lerInteiro("Ano final do período: ", sc);
+        List<Livro> livrosFiltrados = biblioteca.filtrarPorPeriodo(anoInicial, anoFinal);
+        imprimirLista(livrosFiltrados);
+    }
+
+    private static void listarLivrosMaisNovos(){
+        List<Livro> livrosOrdenados = biblioteca.listarPorRecencia();
+        imprimirLista(livrosOrdenados);
+    }
+
+    private static void listarLivrosMaisAntigos(){
+         List<Livro> livrosOrdenados = biblioteca.listarPorAntiguidade();
+        imprimirLista(livrosOrdenados);
+    }
 }
